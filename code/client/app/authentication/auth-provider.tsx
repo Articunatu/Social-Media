@@ -1,5 +1,5 @@
 "use client";
-import React, { createContext, useState, useEffect, useContext } from "react";
+import React, { createContext, useState, useEffect, useContext, useCallback } from "react";
 import authenticationService from "../services/authentication-service";
 import type { AuthorizeResponse, LoginCommand } from "../models/api/authentication-models";
 import { useLogin } from "./hooks/use-login";
@@ -46,19 +46,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const [error, setError] = useState<string | null>(null);
     const { login: loginHook } = useLogin();
 
-    useEffect(() => {
-        const storedToken = localStorage.getItem("jwt");
-        if (!storedToken) {
-            setLoading(false);
-            return;
-        }
-
-        setToken(storedToken);
-        fetchUser(storedToken);
-    }, []);
-
-    const fetchUser = async (jwt: string) => {
-        setLoading(true);
+    const fetchUser = useCallback(async (jwt: string) => {
         try {
             const response = await authenticationService.authorize(jwt);
             const authorizedUser = normalizeAuthorizeResponse(response.data);
@@ -76,7 +64,19 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setLoading(false);
             setError("Failed to fetch user info");
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const storedToken = localStorage.getItem("jwt");
+        if (!storedToken) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is read after hydration.
+            setLoading(false);
+            return;
+        }
+
+        setToken(storedToken);
+        fetchUser(storedToken);
+    }, [fetchUser]);
 
     const login = async (credentials: LoginCommand) => {
         setLoading(true);
