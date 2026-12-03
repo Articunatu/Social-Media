@@ -2,9 +2,9 @@ name: .NET Backend CI
 
 on:
   push:
-    branches: [ddd-refactor]
+    branches: [main, ddd-refactor]
   pull_request:
-    branches: [ddd-refactor]
+    branches: [main, ddd-refactor]
   workflow_dispatch:
 
 permissions:
