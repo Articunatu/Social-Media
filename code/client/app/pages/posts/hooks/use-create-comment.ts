@@ -11,6 +11,7 @@ export function useCreateComment() {
         mutationFn: (cmd: CreateCommentCommand) => commentsService.create(cmd),
         onSuccess: (_response, variables) => {
             qc.invalidateQueries({ queryKey: ['comments', variables.parentPostId] });
+            qc.invalidateQueries({ queryKey: ['post-details', variables.parentPostId] });
             qc.invalidateQueries({ queryKey: ['feed'] });
             qc.invalidateQueries({ queryKey: ['explored-posts'] });
             qc.invalidateQueries({ queryKey: ['profile-posts'] });

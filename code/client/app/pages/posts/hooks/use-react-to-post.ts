@@ -32,6 +32,7 @@ export function useReactToPost(postId: UUID, parentPostId?: UUID) {
         onSuccess: () => {
             qc.invalidateQueries({ queryKey: ['my-reaction', postId] });
             qc.invalidateQueries({ queryKey: ['post-reactions', postId] });
+            qc.invalidateQueries({ queryKey: ['post-details', postId] });
             if (parentPostId) {
                 qc.invalidateQueries({ queryKey: ['comments', parentPostId] });
             }

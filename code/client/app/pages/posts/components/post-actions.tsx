@@ -6,35 +6,46 @@ import type { UUID } from "crypto";
 interface PostActionsProps {
     commentsCount: number;
     onShowReactionDetails: () => void;
+    onToggleReactions: () => void;
+    onToggleReply: () => void;
     postId: UUID;
+    reactionLabel?: string;
+    reactionsOpen: boolean;
+    replyOpen: boolean;
     totalReactions: number;
 }
 
 export function PostActions({
     commentsCount,
     onShowReactionDetails,
+    onToggleReactions,
+    onToggleReply,
     postId,
+    reactionLabel,
+    reactionsOpen,
+    replyOpen,
     totalReactions,
 }: PostActionsProps) {
+    const reactionCountLabel = `${totalReactions} ${totalReactions === 1 ? "reaction" : "reactions"}`;
+
     return (
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-            <span className="text-sm text-gray-700">{totalReactions}</span>
-            <button
-                className="btn btn-xs bg-base-100 border-2 border-black pokeshadow active:translate-x-px active:translate-y-px active:shadow-none"
-                disabled={totalReactions === 0}
-                onClick={onShowReactionDetails}
-                type="button"
-            >
-                Details
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" className="btn btn-sm" aria-expanded={reactionsOpen} onClick={onToggleReactions}>
+                {reactionLabel ? `React: ${reactionLabel}` : "React"}
             </button>
-            <Link
-                className="btn btn-sm bg-base-100 border-2 border-black pokeshadow active:translate-x-px active:translate-y-px active:shadow-none"
-                aria-label={`Comments (${commentsCount})`}
-                href={`/posts/${postId}`}
-            >
-                <span aria-hidden="true" className="material-symbols-outlined text-[1.2em]">comment</span>
+            {totalReactions > 0 ? (
+                <button type="button" className="btn btn-sm btn-ghost" onClick={onShowReactionDetails}>
+                    {reactionCountLabel}
+                </button>
+            ) : (
+                <span className="text-sm text-gray-700">{reactionCountLabel}</span>
+            )}
+            <button type="button" className="btn btn-sm" aria-expanded={replyOpen} onClick={onToggleReply}>
+                Reply
+            </button>
+            <Link className="btn btn-sm btn-ghost" href={`/posts/${postId}`}>
+                {`${commentsCount} ${commentsCount === 1 ? "comment" : "comments"}`}
             </Link>
-            <span className="text-sm text-gray-700">{commentsCount}</span>
         </div>
     );
 }

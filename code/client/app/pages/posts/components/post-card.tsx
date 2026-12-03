@@ -4,6 +4,7 @@ import { PostCommentForm } from "./post-comment-form";
 import { PostComments } from "./post-comments";
 import { PostReactionButtons } from "./post-reaction-buttons";
 import { usePostCard } from "../hooks/use-post-card";
+import { reactionOptions } from "../models/reaction-options";
 import type { PostCardProps } from "../models/post-card-props";
 import { ReactionDetailModal } from "./reaction-detail-modal";
 import React from "react";
@@ -15,6 +16,8 @@ import { PostDeleteButton } from "./post-delete-button";
 
 const PostCard: React.FC<PostCardProps> = ({ post, commentsInitiallyOpen = false, onDeleted }) => {
     const [showReactionDetails, setShowReactionDetails] = React.useState(false);
+    const [reactionsOpen, setReactionsOpen] = React.useState(false);
+    const [replyOpen, setReplyOpen] = React.useState(false);
     const auth = useAuth();
     const deletePost = useDeletePost();
     const {
@@ -33,6 +36,8 @@ const PostCard: React.FC<PostCardProps> = ({ post, commentsInitiallyOpen = false
     } = usePostCard(post, commentsInitiallyOpen);
 
     const { profile, content, createdAt, commentsCount } = post;
+    const currentReaction = myReactionQuery.data ?? null;
+    const reactionLabel = reactionOptions.find((option) => option.type === currentReaction?.type)?.label;
     const canDelete = auth?.user?.userId === post.authorId;
 
     const handleDeletePost = () => {
@@ -68,24 +73,34 @@ const PostCard: React.FC<PostCardProps> = ({ post, commentsInitiallyOpen = false
                     <PostActions
                         commentsCount={commentsCount}
                         onShowReactionDetails={() => setShowReactionDetails(true)}
+                        onToggleReactions={() => setReactionsOpen((open) => !open)}
+                        onToggleReply={() => setReplyOpen((open) => !open)}
                         postId={post.postId}
+                        reactionLabel={reactionLabel}
+                        reactionsOpen={reactionsOpen}
+                        replyOpen={replyOpen}
                         totalReactions={totalReactions}
                     />
 
-                    <PostReactionButtons
-                        currentReaction={myReactionQuery.data ?? null}
-                        disabled={reactToPost.isPending || myReactionQuery.isLoading}
-                        onReact={handleReact}
-                    />
-                    {reactionError && <p className="mt-1 text-sm text-error">{reactionError}</p>}
+                    {reactionsOpen && (
+                        <PostReactionButtons
+                            currentReaction={currentReaction}
+                            disabled={reactToPost.isPending || myReactionQuery.isLoading}
+                            onReact={handleReact}
+                        />
+                    )}
+                    {reactionError && <p role="alert" className="mt-1 text-sm text-error">{reactionError}</p>}
 
-                    <PostCommentForm
-                        content={commentContent}
-                        error={commentError}
-                        isPending={createComment.isPending}
-                        onChange={handleCommentContentChange}
-                        onSubmit={handleCreateComment}
-                    />
+                    {replyOpen && (
+                        <PostCommentForm
+                            content={commentContent}
+                            error={commentError}
+                            focusOnMount
+                            isPending={createComment.isPending}
+                            onChange={handleCommentContentChange}
+                            onSubmit={handleCreateComment}
+                        />
+                    )}
 
                     {showComments && <PostComments commentsQuery={commentsQuery} />}
                 </PostAuthorLink>
