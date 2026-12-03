@@ -30,7 +30,8 @@ internal sealed class GetConversationMessagesQueryHandler(IDbContextFactory<Mess
         var page = await context.DirectMessages.AsNoTracking()
             .Where(message => membership.Any(participant => participant.ConversationId == message.ConversationId))
             .OrderByDescending(message => message.TimeStamp)
-            .ThenBy(message => message.Id)
+            // SQL Server's native GUID ordering differs from Guid.CompareTo.
+            .ThenBy(message => message.Id.ToString())
             .Select(message => new DirectMessageResponse(
                 message.Id, message.ConversationId, message.AuthorId, message.Content, message.TimeStamp))
             .ToPagedFeed(new PageFilter { Index = request.PageNumber, Order = "TimeStamp desc, Id asc" }, ct);

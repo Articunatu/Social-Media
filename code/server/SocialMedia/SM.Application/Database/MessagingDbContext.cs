@@ -29,6 +29,7 @@ public sealed class MessagingDbContext(DbContextOptions<MessagingDbContext> opti
                 .HasForeignKey(participant => participant.ConversationId)
                 .OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(participant => participant.UserId);
+            entity.Property(participant => participant.LastReadMessageId).IsConcurrencyToken();
         });
 
         builder.Entity<DirectMessage>(entity =>

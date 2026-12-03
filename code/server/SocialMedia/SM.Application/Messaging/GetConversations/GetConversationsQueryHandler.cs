@@ -18,7 +18,13 @@ internal sealed class GetConversationsQueryHandler(IDbContextFactory<MessagingDb
             .Where(conversation => conversation.Participants.Any(participant => participant.UserId == request.UserId))
             .OrderByDescending(conversation => conversation.Id)
             .Select(conversation => new ConversationResponse(conversation.Id,
-                conversation.Participants.Select(participant => participant.UserId).ToArray()))
+                conversation.Participants.Select(participant => participant.UserId).ToArray())
+            {
+                LastReadMessageId = conversation.Participants
+                    .Where(participant => participant.UserId == request.UserId)
+                    .Select(participant => participant.LastReadMessageId)
+                    .FirstOrDefault()
+            })
             .ToPagedFeed(new PageFilter { Index = request.PageNumber, Order = "Id desc" }, ct);
 
         return Result.Success(page);

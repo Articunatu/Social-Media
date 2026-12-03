@@ -41,6 +41,13 @@ namespace SM.Application.Migrations.Messaging
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("LastReadMessageId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("LastReadMessageTimeStamp")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("ConversationId", "UserId");
 
                     b.HasIndex("UserId");
