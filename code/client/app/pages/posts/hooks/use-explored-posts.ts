@@ -1,38 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import type {
-  FeedPost,
-  ProfilePostDto,
-} from '../../../models/api/post-models';
-import type { UUID } from 'crypto';
+import type { FeedPost } from '../../../models/api/post-models';
 import postService from '../../../services/post-service';
 
-const EMPTY_UUID = '00000000-0000-0000-0000-000000000000' as unknown as UUID;
-
 export function useExploredPosts(enabled: boolean = false) {
-  return useQuery<FeedPost[], Error>({
-    queryKey: ['explored-posts'],
-    queryFn: async () => {
-      const response = await postService.getExploredPosts();
-      return response.status === 204 ? [] : mapProfilePosts(response.data.profileFeed.values);
-    },
-    enabled,
-    staleTime: 1000 * 60,
-  });
-}
+    return useQuery<FeedPost[], Error>({
+        queryKey: ['explored-posts'],
+        queryFn: async () => {
+            const response = await postService.getExploredPosts();
+            if (response.status === 204) return [];
 
-function mapProfilePosts(values: ProfilePostDto[]): FeedPost[] {
-  return values.map<FeedPost>((post) => ({
-    postId: post.postId,
-    profile: {
-      id: EMPTY_UUID,
-      tag: '',
-      fullName: '',
-      profilePhoto: null,
-    },
-    content: post.content,
-    authorId: EMPTY_UUID,
-    createdAt: post.timeStamp,
-    commentsCount: post.commentsCount,
-    reactionCounts: post.reactionCounts ?? [],
-  }));
+            return response.data.profileFeed.values.map((post) => ({
+                postId: post.postId,
+                profile: post.profile ?? null,
+                authorId: post.authorId ?? null,
+                content: post.content,
+                createdAt: post.timeStamp,
+                commentsCount: post.commentsCount,
+                reactionCounts: post.reactionCounts ?? [],
+            }));
+        },
+        enabled,
+        staleTime: 1000 * 60,
+    });
 }

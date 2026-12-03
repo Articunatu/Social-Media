@@ -15,9 +15,9 @@ export interface CreatePostResponse {
 
 export interface FeedPost {
     postId: UUID;
-    profile: ProfileInfo;
+    profile: ProfileInfo | null;
     content: string;
-    authorId: UUID;
+    authorId: UUID | null;
     createdAt: string;
     commentsCount: number;
     reactionCounts: ReactionCount[];
@@ -58,6 +58,13 @@ export interface PagedFeed<T> {
 
 export interface ProfileFeedResponseServer {
     profileFeed: PagedFeed<ProfilePostDto>;
+}
+
+export interface ExploredPostsResponseServer {
+    profileFeed: PagedFeed<ProfilePostDto & {
+        authorId?: UUID;
+        profile?: ProfileInfo | null;
+    }>;
 }
 
 export interface FeedResponseServer {

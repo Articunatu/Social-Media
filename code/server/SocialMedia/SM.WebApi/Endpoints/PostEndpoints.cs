@@ -78,9 +78,9 @@ public static class PostEndpoints
         return posts.ToActionResult();
     }
 
-    public static async Task<IResult> GetExploredPosts(ISender sender)
+    public static async Task<IResult> GetExploredPosts(ISender sender, CancellationToken cancellationToken)
     {
-        var exploredPosts = await sender.Send(new GetExploredPostsQuery());
+        var exploredPosts = await sender.Send(new GetExploredPostsQuery(), cancellationToken);
         return exploredPosts.ToActionResult();
     }
 }

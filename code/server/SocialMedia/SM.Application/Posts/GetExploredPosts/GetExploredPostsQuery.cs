@@ -1,6 +1,5 @@
-﻿using SM.Application.Abstractions;
-using SM.Application.Posts.GetProfilePosts;
+using SM.Application.Abstractions;
 
 namespace SM.Application.Posts.GetExploredPosts;
 
-public record GetExploredPostsQuery() : IQuery<ProfileFeedResponse>;
+public record GetExploredPostsQuery() : IQuery<ExploredPostsResponse>;

@@ -2,6 +2,7 @@ import api from './api';
 import {
   CreatePostCommand,
   CreatePostResponse,
+  ExploredPostsResponseServer,
   FeedResponseServer,
   PostDetails,
   ProfileFeedResponseServer,
@@ -30,7 +31,7 @@ const postService = {
     ),
 
   getExploredPosts: () =>
-    api.get<ProfileFeedResponseServer>(`${postUri}/get-explored-posts`),
+    api.get<ExploredPostsResponseServer>(`${postUri}/get-explored-posts`),
 };
 
 export default postService;

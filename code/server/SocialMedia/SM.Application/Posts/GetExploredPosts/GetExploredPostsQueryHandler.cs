@@ -1,54 +1,62 @@
-﻿using Microsoft.EntityFrameworkCore;
+using System.Net;
+using Microsoft.EntityFrameworkCore;
 using SM.Application.Abstractions;
 using SM.Application.Database;
-using SM.Application.Posts.GetProfilePosts;
 using SM.Application.Shared.Extensions;
 using SM.Application.Shared.Models;
 using SM.Domain.Shared;
-using System.Net;
 
 namespace SM.Application.Posts.GetExploredPosts;
 
-internal class GetExploredPostsQueryHandler(IDbContextFactory<ContentDbContext> contentContextFactory) : IQueryHandler<GetExploredPostsQuery, ProfileFeedResponse>
+internal class GetExploredPostsQueryHandler(
+    IDbContextFactory<ContentDbContext> contentContextFactory,
+    IDbContextFactory<IdentityDbContext> identityContextFactory,
+    IDbContextFactory<MediaDbContext> mediaContextFactory)
+    : IQueryHandler<GetExploredPostsQuery, ExploredPostsResponse>
 {
-    public async Task<Result<ProfileFeedResponse>> Handle(GetExploredPostsQuery request, CancellationToken ct)
+    public async Task<Result<ExploredPostsResponse>> Handle(GetExploredPostsQuery request, CancellationToken ct)
     {
         await using var context = await contentContextFactory.CreateDbContextAsync(ct);
-
         var posts = await context.Posts
-            .Select(p => new
+            .OrderByDescending(post => post.TimeStamp)
+            .ThenBy(post => post.Id)
+            .Select(post => new
             {
-                p.Id,
-                p.Content,
-                p.TimeStamp,
-                CommentsCount = p.Comments != null ? p.Comments.Count() : 0,
-                ReactionCounts = p.Reactions.GroupBy(r => r.Type)
-                    .Select(rt => new { Type = rt.Key, Count = rt.Count() })
+                post.Id,
+                post.AuthorId,
+                post.Content,
+                post.TimeStamp,
+                CommentsCount = post.Comments.Count(),
+                ReactionCounts = post.Reactions.GroupBy(reaction => reaction.Type)
+                    .Select(group => new ReactionCount(group.Key, group.Count()))
             })
-            .ToPagedFeed(new PageFilter());
+            .ToPagedFeed(new PageFilter(), ct);
 
-        var mapped = posts.Values.Select(p => new ProfilePostDto
+        if (!posts.Values.Any())
         {
-            PostId = p.Id,
-            Content = p.Content,
-            TimeStamp = p.TimeStamp,
-            CommentsCount = p.CommentsCount,
-            ReactionCounts = p.ReactionCounts != null
-                ? p.ReactionCounts.Select(rc => new ReactionCount(rc.Type, rc.Count)).ToList()
-                : []
-        }).ToArray();
-
-        if (mapped.Length == 0)
-        {
-            return Result.Failure<ProfileFeedResponse>(
-                new Error("This user hasn't posted anything"), HttpStatusCode.NoContent);
+            return Result.Failure<ExploredPostsResponse>(
+                new Error("No posts to explore"), HttpStatusCode.NoContent);
         }
 
-        return Result.Success(new ProfileFeedResponse(new PagedFeed<ProfilePostDto>
+        await using var identityContext = await identityContextFactory.CreateDbContextAsync(ct);
+        await using var mediaContext = await mediaContextFactory.CreateDbContextAsync(ct);
+        var profiles = await identityContext.GetProfileLookupAsync(
+            mediaContext, posts.Values.Select(post => post.AuthorId), ct);
+
+        return Result.Success(new ExploredPostsResponse(new PagedFeed<ExploredPostDto>
         {
             Index = posts.Index,
             Order = posts.Order,
-            Values = mapped
+            Values = posts.Values.Select(post => new ExploredPostDto
+            {
+                PostId = post.Id,
+                AuthorId = post.AuthorId,
+                Profile = profiles.GetValueOrDefault(post.AuthorId),
+                Content = post.Content,
+                TimeStamp = post.TimeStamp,
+                CommentsCount = post.CommentsCount,
+                ReactionCounts = post.ReactionCounts
+            })
         }));
     }
 }
