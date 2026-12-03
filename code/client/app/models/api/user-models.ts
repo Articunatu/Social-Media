@@ -3,7 +3,7 @@ import type { PhotoResponse } from "./photo-models";
 import type { PageFilter } from "../paging-models";
 
 export interface DeleteAccountCommand {
-    userId: UUID;
+    id: UUID;
 }
 
 export interface FollowCommand {

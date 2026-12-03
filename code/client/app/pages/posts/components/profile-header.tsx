@@ -1,6 +1,7 @@
 "use client";
 
 import Image from 'next/image';
+import Link from 'next/link';
 import type { UUID } from 'crypto';
 import type { ProfileDetails } from '@/app/models/api/user-models';
 import { getPhotoDataUrl } from '../models/photo-data-url';
@@ -94,6 +95,12 @@ export function ProfileHeader({
                                     ? 'Unfollow'
                                     : 'Follow'}
                         </button>
+                    )}
+
+                    {canFollow && profileInfo && (
+                        <Link className="btn btn-outline" href={`/messages?to=${userId}`}>
+                            Message
+                        </Link>
                     )}
 
                     {followError && <p className="text-sm text-error">{followError}</p>}

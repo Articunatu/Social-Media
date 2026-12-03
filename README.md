@@ -11,6 +11,8 @@ A full-stack social media application built as a personal project to explore cle
 - Photo uploads
 - JWT-based authentication (no ASP.NET Identity)
 - Paginated feed
+- Direct and group messages with conversation history and read status
+- Account deletion from your own profile
 
 ## Tech Stack
 
@@ -64,11 +66,13 @@ code/
    cd code/server/SocialMedia
    dotnet ef database update --project SM.Persistence --startup-project SM.WebApi
    ```
-3. Run the API:
+3. For messaging on an existing database, apply the
+   [MessagingDbContext migrations](code/DDD-REFACTOR-STATUS.md#messaging-persistence-slice-reached).
+4. Run the API:
    ```bash
-   dotnet run --project SM.WebApi
+   dotnet run --project SM.WebApi --launch-profile https
    ```
-   The API starts on `https://localhost:5001` and Swagger is available in development.
+   The API starts on `https://localhost:7018` and Swagger is available in development.
 
 ### Frontend
 
@@ -78,7 +82,7 @@ npm install
 npm run dev
 ```
 
-The app starts on `http://localhost:3000` and expects the API at `http://localhost:5001`.
+The app starts on `http://localhost:3000` and expects the API at `https://localhost:7018/api`. Open **Messages** from the feed, or **Message** from another user’s profile.
 
 ## Architecture Notes
 

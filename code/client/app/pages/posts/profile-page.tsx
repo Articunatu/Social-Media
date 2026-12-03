@@ -11,6 +11,7 @@ import { usePostsByUser } from './hooks/use-posts-by-user';
 import { useFollowUser } from './hooks/use-follow-user';
 import { useUnfollowUser } from './hooks/use-unfollow-user';
 import { ReactedPostsList } from './components/reacted-posts-list';
+import { DeleteAccountForm } from './components/delete-account-form';
 import { ProfileHeader } from './components/profile-header';
 
 interface ProfilePageProps {
@@ -105,6 +106,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ userId }) => {
                 )}
 
                 <ReactedPostsList enabled={activeTab === 'reacted'} userId={userId} />
+                {isOwnProfile && <DeleteAccountForm userId={userId} />}
             </section>
         </main>
     );

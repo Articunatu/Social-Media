@@ -32,7 +32,10 @@ public static class UserEndpoints
         if (userId == Guid.Empty)
             return TypedResults.Unauthorized();
 
-        var deletedAccount = await sender.Send(command);
+        var deletedAccount = await sender.Send(command with { Id = userId });
+        if (deletedAccount.IsSuccess)
+            httpContext.Response.Cookies.Delete("refreshToken");
+
         return deletedAccount.ToActionResult();
     }
 
