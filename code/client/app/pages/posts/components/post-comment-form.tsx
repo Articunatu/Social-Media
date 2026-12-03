@@ -18,9 +18,10 @@ export const PostCommentForm: React.FC<PostCommentFormProps> = ({
     placeholder = "Reply",
 }) => (
     <form onSubmit={onSubmit} className="mt-3">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
             <input
-                className="input input-bordered w-full"
+                aria-label={placeholder}
+                className="input input-bordered min-w-0 flex-1"
                 placeholder={placeholder}
                 value={content}
                 onChange={(event) => onChange(event.target.value)}

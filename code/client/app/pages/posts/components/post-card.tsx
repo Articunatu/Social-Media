@@ -35,9 +35,12 @@ const PostCard: React.FC<PostCardProps> = ({ post, commentsInitiallyOpen = false
     const { profile, content, createdAt, commentsCount } = post;
     const canDelete = auth?.user?.userId === post.authorId;
 
-    const handleDeletePost = async () => {
-        await deletePost.mutateAsync(post.postId);
-        onDeleted?.();
+    const handleDeletePost = () => {
+        if (!window.confirm('Delete this post? This cannot be undone.')) {
+            return;
+        }
+
+        deletePost.mutate(post.postId, { onSuccess: () => onDeleted?.() });
     };
 
     return (
@@ -56,6 +59,11 @@ const PostCard: React.FC<PostCardProps> = ({ post, commentsInitiallyOpen = false
                     profile={profile}
                 >
                     <p className="mt-1 text-black">{content}</p>
+                    {deletePost.isError && (
+                        <p role="alert" className="mt-1 text-sm text-error">
+                            Failed to delete the post. Please try again.
+                        </p>
+                    )}
 
                     <PostActions
                         commentsCount={commentsCount}

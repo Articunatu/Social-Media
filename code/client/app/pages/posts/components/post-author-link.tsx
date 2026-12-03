@@ -18,7 +18,7 @@ export function PostAuthorLink({ action, children, createdAt, profile }: PostAut
 
     return (
         <div className="card-body p-4 flex-row gap-4 items-start">
-            <Link className="avatar shrink-0" href={`/profile/${profile.id}`}>
+            <Link className="avatar shrink-0" aria-label={profile.fullName} href={`/profile/${profile.id}`}>
                 <div className="w-12 h-12 rounded-full border-2 border-black pokeshadow">
                     {profilePhotoSrc && (
                         <Image
@@ -32,15 +32,17 @@ export function PostAuthorLink({ action, children, createdAt, profile }: PostAut
                 </div>
             </Link>
 
-            <div className="flex-1">
-                <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <Link className="font-bold text-black hover:underline" href={`/profile/${profile.id}`}>
                         {profile.fullName}
                     </Link>
                     <Link className="text-sm text-gray-700 hover:underline" href={`/profile/${profile.id}`}>
                         @{profile.tag}
                     </Link>
-                    <span className="ml-2 text-xs text-gray-500">{new Date(createdAt).toLocaleString()}</span>
+                    <time className="basis-full text-xs text-gray-600 sm:basis-auto" dateTime={createdAt}>
+                        {new Date(createdAt).toLocaleString()}
+                    </time>
                     {action}
                 </div>
                 {children}

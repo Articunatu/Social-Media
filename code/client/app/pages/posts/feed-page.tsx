@@ -21,11 +21,11 @@ const FeedPage: React.FC = () => {
     return (
         <div className="flex flex-col items-center gap-4 p-4">
             {auth?.user && (
-                <div className="flex w-full max-w-2xl items-center justify-between gap-4">
+                <div className="flex w-full max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <div className="min-w-0">
                         <p className="truncate text-sm text-gray-600">Signed in as {auth.user.username}</p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {userId && (
                             <Link className="btn btn-sm btn-ghost" href={`/profile/${userId}`}>
                                 Profile
