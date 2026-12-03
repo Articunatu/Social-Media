@@ -104,7 +104,7 @@ const ProfilePage: React.FC<ProfilePageProps> = ({ userId }) => {
                     <div>This user has not posted anything yet.</div>
                 )}
 
-                <ReactedPostsList enabled={activeTab === 'reacted'} userId={userId} />
+                <ReactedPostsList enabled={activeTab === 'reacted'} userId={userId} profile={profileInfo} />
             </section>
         </main>
     );

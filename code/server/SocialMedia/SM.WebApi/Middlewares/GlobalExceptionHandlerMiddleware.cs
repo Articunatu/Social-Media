@@ -1,7 +1,7 @@
 ﻿using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace SM.WebApi;
+namespace SM.WebApi.Middlewares;
 
 internal sealed class GlobalExceptionHandler(IProblemDetailsService service, ILogger<GlobalExceptionHandler> logger) 
     : IExceptionHandler

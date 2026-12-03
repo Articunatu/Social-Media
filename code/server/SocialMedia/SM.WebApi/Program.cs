@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Diagnostics;
 using SM.Application;
-using SM.WebApi;
 using SM.WebApi.Extensions;
 using SM.WebApi.Middlewares;
 
