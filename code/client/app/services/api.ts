@@ -44,6 +44,7 @@ function clearSessionAndRedirect() {
     localStorage.removeItem('jwt');
 
     if (window.location.pathname !== '/') {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- reload to clear in-memory auth state.
         window.location.assign('/');
     }
 }
