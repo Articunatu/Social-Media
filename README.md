@@ -7,10 +7,11 @@ A full-stack social media application built as a personal project to explore cle
 - Create, view, and delete posts
 - Comment on posts
 - React to posts
-- User profiles with post history
-- Photo uploads
-- JWT-based authentication (no ASP.NET Identity)
-- Paginated feed
+- User profiles with post history, user search, and follow/unfollow
+- Photo uploads and profile pictures
+- Personalized, paginated feed and an Explore view
+- Direct messages with conversation history and read status
+- JWT-based authentication with refresh tokens
 
 ## Tech Stack
 
@@ -40,9 +41,9 @@ code/
 └── server/
     └── SocialMedia/
         ├── SM.Domain/                      # Entities, value objects, domain logic
-        ├── SM.Application/                 # CQRS commands/queries, business logic
+        ├── SM.Application/                 # CQRS handlers, EF Core contexts, migrations
         ├── SM.Infrastructure/              # Cross-cutting concerns (auth, behaviors)
-        ├── SM.Persistence/                 # EF Core DbContext, configurations, repositories
+        ├── SM.Persistence/                 # EF Core persistence project
         ├── SM.WebApi/                      # Minimal API endpoints, middleware
         ├── SM.Domain.UnitTests/
         ├── SM.Application.UnitTests/
@@ -58,17 +59,24 @@ code/
 
 ### Backend
 
-1. Update the connection string in `SM.WebApi/appsettings.Development.json`.
-2. Apply migrations:
-   ```bash
-   cd code/server/SocialMedia
-   dotnet ef database update --project SM.Persistence --startup-project SM.WebApi
-   ```
-3. Run the API:
-   ```bash
-   dotnet run --project SM.WebApi
-   ```
-   The API starts on `https://localhost:5001` and Swagger is available in development.
+The steps below assume a SQL Server database with the existing application schema. The original schema migrations target the legacy `ApplicationDbContext`, which is no longer registered by the API. Provisioning a blank database still requires a separate baseline setup.
+
+From `code/server/SocialMedia`, configure the connection string and a development-only JWT signing key with user secrets:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:EfcoreSocials" "<SQL Server connection string>" --project SM.WebApi
+dotnet user-secrets set "JwtSettings:TokenKey" "<locally generated signing key of at least 32 bytes>" --project SM.WebApi
+dotnet dev-certs https --trust
+```
+
+With the EF Core 9 CLI (`dotnet-ef`) installed, apply the messaging migrations and start the HTTPS profile:
+
+```bash
+ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project SM.Application --startup-project SM.WebApi --context MessagingDbContext
+dotnet run --project SM.WebApi --launch-profile https
+```
+
+The API applies the feed migrations at startup. Swagger is available at `https://localhost:7018/swagger` in development.
 
 ### Frontend
 
@@ -78,16 +86,14 @@ npm install
 npm run dev
 ```
 
-The app starts on `http://localhost:3000` and expects the API at `http://localhost:5001`.
+The app starts on `http://localhost:3000` and expects the API at `https://localhost:7018/api`.
 
 ## Architecture Notes
 
 The backend follows Clean Architecture with four layers: **Domain**, **Application**, **Infrastructure**, and **Persistence** (presentation is the Web API project).
 
-**No repository pattern** — EF Core's `DbContext` is injected directly into command/query handlers. This is an intentional design decision based on the argument that EF Core already provides a sufficient abstraction layer. The trade-off is that integration tests use the EF Core InMemory provider rather than mocks, which means some SQL-specific behaviour (constraints, transactions) is not fully exercised in tests.
+The API registers EF Core contexts for identity, content, the social graph, the feed, media, and messaging. They share a SQL Server connection string. Handlers use EF Core context factories, and the feed has its own projection.
 
-> **Note:** There is code in progress to migrate integration tests to use [test containers](https://testcontainers.com/) for SQL Server instead of InMemoryDb. This will make tests both more reliable and more readable, as they will run against a real database engine.
+CQRS is implemented via **MediatR**. The pipeline runs validation and caches queries that explicitly opt in. HTTP request logging runs in Web API middleware, and selected handlers log application events.
 
-CQRS is implemented via **MediatR** — every operation is either a `Command` (mutating) or a `Query` (read-only), keeping handler logic focused and independently testable.
-
-**Caching and logging** are auto-injected into the MediatR pipeline using custom pipeline behaviors. This means all requests and responses can be logged and cached transparently, without polluting business logic or handler code.
+Integration tests use **EF Core InMemory**, so coverage of SQL Server constraints and transactions requires testing against SQL Server. Run the test suite with `dotnet test SocialMedia.sln` from `code/server/SocialMedia`.
