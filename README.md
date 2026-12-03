@@ -54,7 +54,7 @@ code/
 
 ### Prerequisites
 - [.NET 9 SDK](https://dotnet.microsoft.com/download)
-- [Node.js 20+](https://nodejs.org/)
+- [Node.js 20.9+](https://nodejs.org/)
 - Microsoft SQL Server (local or Docker)
 
 ### Backend
@@ -82,7 +82,7 @@ The API applies the feed migrations at startup. Swagger is available at `https:/
 
 ```bash
 cd code/client
-npm install
+npm ci
 npm run dev
 ```
 
