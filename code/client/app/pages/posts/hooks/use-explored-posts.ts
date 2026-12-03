@@ -13,7 +13,7 @@ export function useExploredPosts(enabled: boolean = false) {
     queryKey: ['explored-posts'],
     queryFn: async () => {
       const response = await postService.getExploredPosts();
-      return mapProfilePosts(response.data.profileFeed.values ?? []);
+      return response.status === 204 ? [] : mapProfilePosts(response.data.profileFeed.values);
     },
     enabled,
     staleTime: 1000 * 60,

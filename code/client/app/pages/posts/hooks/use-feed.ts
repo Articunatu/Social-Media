@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { FeedPost, FeedResponseServer } from '../../../models/api/post-models';
 import postService from '../../../services/post-service';
 
@@ -14,13 +14,20 @@ function mapFeedResponseToFeedPost(item: FeedResponseServer): FeedPost {
     };
 }
 
-export function useFeed(pageNumber: number = 0) {
-    return useQuery<FeedPost[], Error>({
-        queryKey: ['feed', pageNumber],
-        queryFn: async () => {
-            const response = await postService.getFeed(pageNumber);
+// Matches Constants.PAGE_SIZE used by the feed endpoint.
+const feedPageSize = 15;
+
+export function useFeed(userId: string | undefined, enabled: boolean) {
+    return useInfiniteQuery({
+        queryKey: ['feed', userId],
+        initialPageParam: 0,
+        queryFn: async ({ pageParam, signal }) => {
+            const response = await postService.getFeed(pageParam, signal);
             return response.data.values.map(mapFeedResponseToFeedPost);
         },
+        getNextPageParam: (lastPage, _pages, lastPageParam) =>
+            lastPage.length === feedPageSize ? lastPageParam + 1 : undefined,
+        enabled: !!userId && enabled,
         staleTime: 1000 * 60,
     });
 }

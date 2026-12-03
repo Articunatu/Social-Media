@@ -6,17 +6,20 @@ import { useAuth } from '../../authentication/auth-provider';
 import { LogoutButton } from '../../authentication/logout-button';
 import { useFeed } from './hooks/use-feed';
 import { useExploredPosts } from './hooks/use-explored-posts';
-import type { FeedPost } from '@/app/models/api/post-models';
 import { UserSearch } from './components/user-search';
 
 const FeedPage: React.FC = () => {
-    const { data: posts, isLoading, isError } = useFeed();
     const auth = useAuth();
-    const [showExplored, setShowExplored] = useState(false);
-    const { data: exploredPosts, isLoading: isLoadingExplored, isError: isErrorExplored } = useExploredPosts(showExplored);
     const userId = auth?.user?.userId;
-
-    const handleLoadExplored = () => setShowExplored(true);
+    const [showExplored, setShowExplored] = useState(false);
+    const feed = useFeed(userId, !showExplored);
+    const explored = useExploredPosts(!!userId && showExplored);
+    const activeQuery = showExplored ? explored : feed;
+    const feedPosts = feed.data?.pages.flat();
+    // Offset pages can overlap if a new post arrives between requests.
+    const posts = showExplored ? explored.data : feedPosts && Array.from(
+        new Map(feedPosts.map((post) => [post.postId, post])).values()
+    );
 
     return (
         <div className="flex flex-col items-center gap-4 p-4">
@@ -41,8 +44,6 @@ const FeedPage: React.FC = () => {
                 </div>
             )}
 
-            {isLoading && <div>Loading...</div>}
-
             {auth?.user && <UserSearch />}
 
             {auth && auth.user && (
@@ -50,30 +51,57 @@ const FeedPage: React.FC = () => {
                     <NewPostForm />
                 </div>
             )}
-            {isError && <div>Failed to load feed.</div>}
-
-            {posts && posts.length > 0 && posts.map((post: FeedPost) => (
-                <PostCard key={post.postId} post={post} />
-            ))}
-
-            {posts && posts.length === 0 && !showExplored && (
-                <button
-                    className="btn btn-primary"
-                    onClick={handleLoadExplored}
-                >
-                    Load Explored Posts
-                </button>
-            )}
-
-            {showExplored && (
+            {userId && (
                 <>
-                    {isLoadingExplored && <div>Loading explored posts...</div>}
-                    {isErrorExplored && <div>Failed to load explored posts.</div>}
-                    {!exploredPosts && <div>No explored posts found.</div>}
-                    {exploredPosts?.length === 0 && <div>No explored posts found.</div>}
-                    {exploredPosts && exploredPosts.length > 0 && exploredPosts.map((post: FeedPost) => (
-                        <PostCard key={post.postId} post={post} />
-                    ))}
+                    <div className="flex gap-2" role="group" aria-label="Post view">
+                        <button
+                            type="button"
+                            className={`btn btn-sm ${showExplored ? 'btn-ghost' : 'btn-primary'}`}
+                            aria-pressed={!showExplored}
+                            onClick={() => setShowExplored(false)}
+                        >
+                            Feed
+                        </button>
+                        <button
+                            type="button"
+                            className={`btn btn-sm ${showExplored ? 'btn-primary' : 'btn-ghost'}`}
+                            aria-pressed={showExplored}
+                            onClick={() => setShowExplored(true)}
+                        >
+                            Explore
+                        </button>
+                    </div>
+
+                    {activeQuery.isPending ? (
+                        <p role="status">{showExplored ? 'Loading Explore…' : 'Loading feed…'}</p>
+                    ) : activeQuery.isError && !posts?.length ? (
+                        <div className="flex items-center gap-2">
+                            <p role="alert">{showExplored ? 'Failed to load Explore.' : 'Failed to load feed.'}</p>
+                            <button type="button" className="btn btn-sm" onClick={() => void activeQuery.refetch()}>
+                                Try again
+                            </button>
+                        </div>
+                    ) : posts?.length === 0 ? (
+                        <p role="status">{showExplored ? 'No posts to explore yet.' : 'Your feed is empty. Find posts in Explore.'}</p>
+                    ) : (
+                        <ul className="flex w-full max-w-xl flex-col items-center" aria-label={showExplored ? 'Explore posts' : 'Feed posts'}>
+                            {posts?.map((post) => <PostCard key={post.postId} post={post} />)}
+                        </ul>
+                    )}
+
+                    {!showExplored && feed.hasNextPage && (
+                        <div className="flex flex-col items-center gap-2">
+                            {feed.isFetchNextPageError && <p role="alert">Failed to load more posts.</p>}
+                            <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={feed.isFetching}
+                                onClick={() => void feed.fetchNextPage()}
+                            >
+                                {feed.isFetchingNextPage ? 'Loading more…' : feed.isFetchNextPageError ? 'Try again' : 'Load more'}
+                            </button>
+                        </div>
+                    )}
                 </>
             )}
         </div>

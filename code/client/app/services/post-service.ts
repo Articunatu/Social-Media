@@ -18,8 +18,8 @@ const postService = {
   deletePost: (postId: UUID) =>
     api.delete(`${postUri}/delete/${postId}`),
 
-  getFeed: (pageNumber: number) =>
-    api.get<PagedFeed<FeedResponseServer>>(`${postUri}/get-feed?pageNumber=${pageNumber}`),
+  getFeed: (pageNumber: number, signal?: AbortSignal) =>
+    api.get<PagedFeed<FeedResponseServer>>(`${postUri}/get-feed?pageNumber=${pageNumber}`, { signal }),
 
   getPostById: (postId: UUID, pageNumber: number) =>
     api.get<PostDetails>(`${postUri}/${postId}?pageNumber=${pageNumber}`),
