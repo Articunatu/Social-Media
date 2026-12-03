@@ -1,28 +1,28 @@
-name: NodeJS with Webpack
+name: Next.js CI
 
 on:
   push:
-    branches: [ "ddd-refactor" ]
+    branches: [ddd-refactor]
   pull_request:
-    branches: [ "ddd-refactor" ]
+    branches: [ddd-refactor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x, 22.x]
-
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: code/client
     steps:
-    - uses: actions/checkout@v4
-
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-
-    - name: Build
-      run: |
-        npm install
-        npx webpack
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Install dependencies
+        run: npm install
+      - name: Build
+        run: npm run build
