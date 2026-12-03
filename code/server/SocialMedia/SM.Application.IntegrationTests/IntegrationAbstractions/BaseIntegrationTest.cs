@@ -1,8 +1,12 @@
-﻿using MediatR;
+﻿using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Mvc.Testing;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SM.Application.Authentication;
 using SM.Application.Database;
 using SM.Application.IntegrationTests.Users;
+using SM.Domain.Users;
 
 namespace SM.Application.IntegrationTests.IntegrationAbstractions;
 
@@ -22,6 +26,22 @@ public abstract class BaseIntegrationTest(IntegrationTestFixture fixture) : ICla
     protected FeedDbContext FeedDbContext { get; private set; } = default!;
     protected MessagingDbContext MessagingDbContext { get; private set; } = default!;
     protected UserTestData Users { get; private set; } = default!;
+
+    protected HttpClient CreateApiClient(User? user = null)
+    {
+        var client = fixture.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        if (user is null)
+            return client;
+
+        var jwtService = fixture.Services.GetRequiredService<IJwtService>();
+        client.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", jwtService.CreateToken(user.Id.ToString(), user.Tag));
+
+        return client;
+    }
 
     public virtual async Task InitializeAsync()
     {

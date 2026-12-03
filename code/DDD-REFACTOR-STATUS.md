@@ -63,7 +63,7 @@ The `User` God Entity has been fully decomposed. Other contexts reference `User`
 | 6 | **Domain Events expansion** | ✅ Done (in-process) |
 | 7 | Split DbContexts | ✅ Done |
 | 8 | Split databases (handlers wired to split contexts) | ✅ Done |
-| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence, EF migration metadata, and conversation creation + Media context slices complete |
+| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence, EF migration metadata, and conversation reads and writes + Media context slices complete |
 
 ---
 
@@ -159,12 +159,15 @@ Deploy this script as part of the SQL Server schema rollout. If the Messaging ta
 
 **Conversation creation checkpoint (phase 10):** Authenticated `POST /api/messages/conversations` accepts a `participantIds` array and derives the creator from the access token. The command includes the creator, deduplicates IDs, requires at least one other participant, and checks that all participants exist before persisting the conversation in `MessagingDbContext`. The response contains the conversation ID and participant IDs. HTTP integration tests cover authentication, validation, persistence, and sending to the new conversation. The existing Messaging schema supports this slice.
 
+**Conversation reads checkpoint (phase 10):** Authenticated `GET /api/messages/conversations` lists conversations for the token user. `GET /api/messages/conversations/{conversationId}/messages` returns non-deleted messages, sorted newest first with a message ID tie-breaker, and returns `404 Not Found` for missing conversations and non-members. Both endpoints accept a zero-based `pageNumber` and use the standard backend page size. HTTP integration tests verify membership filtering, pagination, and soft deletion. The existing Messaging schema supports both read queries.
+
+
 ---
 
 ## Blockers / Open questions
 
 - Feed projection consumes post-created events in-process. Define delivery and retry semantics before extracting a distributed feed worker or adding an outbox.
-- Conversation creation and message sending are wired in-process. Conversation reads and service extraction remain open.
+- Conversation creation, reads, and message sending are wired in-process. Messaging read state and service extraction remain open.
 - The runtime seed path is now split to `IdentityDbContext`, `ContentDbContext`, and `SocialGraphDbContext` — verify if any legacy `ApplicationDbContext` test project or preview seed logic still needs cleanup.
 - Keep `SM.Application.Migration` / EF model snapshot drift as accepted until a later migration pass rather than regenerating now.
 - The Media/profile path is now navigation-free: `Photo` exposes only `UserId`, and Identity-side profile hydration queries `MediaDbContext` explicitly.

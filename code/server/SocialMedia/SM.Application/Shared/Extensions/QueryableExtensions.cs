@@ -7,14 +7,17 @@ namespace SM.Application.Shared.Extensions;
 
 public static class QueryableExtensions
 {
-    public static async Task<PagedFeed<T>> ToPagedFeed<T>(this IQueryable<T> source, PageFilter? filter)
+    public static async Task<PagedFeed<T>> ToPagedFeed<T>(this IQueryable<T> source, PageFilter? filter,
+        CancellationToken cancellationToken = default)
     {
         filter ??= new PageFilter();
         if (filter.Index < 0) 
             filter = filter with { Index = 0 };
 
-        int pageSize = Constants.PAGE_SIZE;
-        var values = await source.Skip(filter.Index * pageSize).Take(pageSize).ToArrayAsync();
+        const int pageSize = Constants.PAGE_SIZE;
+        var values = filter.Index > int.MaxValue / pageSize
+            ? Array.Empty<T>()
+            : await source.Skip(filter.Index * pageSize).Take(pageSize).ToArrayAsync(cancellationToken);
 
         return new PagedFeed<T>
         {

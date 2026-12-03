@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using SM.Application.Messaging.CreateConversation;
+using SM.Application.Messaging.GetConversationMessages;
+using SM.Application.Messaging.GetConversations;
 using SM.Application.Messaging.SendMessage;
 using SM.WebApi.Extensions;
 
@@ -12,6 +14,8 @@ public static class MessagingEndpoints
     {
         var group = routes.MapGroup("/api/messages/");
 
+        group.MapGet("conversations", GetConversations).RequireAuthorization();
+        group.MapGet("conversations/{conversationId:guid}/messages", GetConversationMessages).RequireAuthorization();
         group.MapPost("conversations", CreateConversation).RequireAuthorization();
         group.MapPost("send", SendMessage).RequireAuthorization();
 
@@ -29,6 +33,30 @@ public static class MessagingEndpoints
             return TypedResults.Unauthorized();
 
         var result = await sender.Send(new CreateConversationCommand(creatorId, request.ParticipantIds),
+            cancellationToken);
+        return result.ToActionResult();
+    }
+
+    public static async Task<IResult> GetConversations(
+        ISender sender, HttpContext httpContext, CancellationToken cancellationToken, int pageNumber = 0)
+    {
+        var userId = httpContext.GetLoggedInUserId();
+        if (userId == Guid.Empty)
+            return TypedResults.Unauthorized();
+
+        var result = await sender.Send(new GetConversationsQuery(userId, pageNumber), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    public static async Task<IResult> GetConversationMessages(
+        Guid conversationId, ISender sender, HttpContext httpContext,
+        CancellationToken cancellationToken, int pageNumber = 0)
+    {
+        var userId = httpContext.GetLoggedInUserId();
+        if (userId == Guid.Empty)
+            return TypedResults.Unauthorized();
+
+        var result = await sender.Send(new GetConversationMessagesQuery(conversationId, userId, pageNumber),
             cancellationToken);
         return result.ToActionResult();
     }
