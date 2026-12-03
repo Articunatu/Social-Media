@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace SM.Application.Migrations.Messaging;
 
-[Migration("20260824000000_MessagingPersistence")]
 public partial class MessagingPersistence : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

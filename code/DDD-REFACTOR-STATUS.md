@@ -63,7 +63,7 @@ The `User` God Entity has been fully decomposed. Other contexts reference `User`
 | 6 | **Domain Events expansion** | ✅ Done (in-process) |
 | 7 | Split DbContexts | ✅ Done |
 | 8 | Split databases (handlers wired to split contexts) | ✅ Done |
-| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence + Media context slices complete |
+| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence and EF migration metadata + Media context slices complete |
 
 ---
 
@@ -149,7 +149,13 @@ The first Feed slice is now in place, still in-process and without an outbox or 
  Added the first CQRS use case, `SendMessageCommand`, with author and conversation existence checks, exposed through authenticated `POST /api/messages/send` endpoint that derives the author from the access token.
  Added integration coverage for message creation and persistence.
  Conversations now carry explicit participant IDs through `ConversationParticipant` join rows; sending is restricted to participants and returns `403 Forbidden` otherwise.
- No migration was generated; the Messaging tables should be included in the dedicated database migration pass once the participant model is finalized.
+**Migration metadata checkpoint (phase 10):** EF Core now discovers the existing `20260824000000_MessagingPersistence` migration for `MessagingDbContext`. The designer and snapshot match the current SQL Server model, with the original migration ID and schema operations preserved. Generate the deployment SQL from the backend solution directory:
+
+```sh
+dotnet ef migrations script --idempotent --context MessagingDbContext --project SM.Application --startup-project SM.WebApi
+```
+
+Deploy this script as part of the SQL Server schema rollout. If the Messaging tables were created manually, reconcile their schema and migration history before running it.
 ---
 
 ## Blockers / Open questions
