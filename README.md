@@ -15,12 +15,12 @@ A full-stack social media application built as a personal project to explore cle
 
 ## Tech Stack
 
-### Backend (.NET 9 / C#)
+### Backend (.NET 11 / C#)
 | Concern | Choice |
 |---|---|
-| Framework | ASP.NET Core 9 — Minimal API |
+| Framework | ASP.NET Core 11 — Minimal API |
 | Architecture | Clean Architecture + DDD + CQRS (MediatR) |
-| Database | Microsoft SQL Server via Entity Framework Core |
+| Database | Microsoft SQL Server via Entity Framework Core 11 |
 | Authentication | JSON Web Tokens (custom, no Identity package) |
 | Validation | FluentValidation + EF Core configurations |
 | Testing | xUnit, FluentAssertions, EF Core InMemory |
@@ -53,7 +53,7 @@ code/
 ## Getting Started
 
 ### Prerequisites
-- [.NET 9 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download)
 - [Node.js 20+](https://nodejs.org/)
 - Microsoft SQL Server (local or Docker)
 
@@ -69,7 +69,7 @@ dotnet user-secrets set "JwtSettings:TokenKey" "<locally generated signing key o
 dotnet dev-certs https --trust
 ```
 
-With the EF Core 9 CLI (`dotnet-ef`) installed, apply the messaging migrations and start the HTTPS profile:
+With the EF Core 11 CLI (`dotnet-ef`) installed, apply the messaging migrations and start the HTTPS profile:
 
 ```bash
 ASPNETCORE_ENVIRONMENT=Development dotnet ef database update --project SM.Application --startup-project SM.WebApi --context MessagingDbContext
