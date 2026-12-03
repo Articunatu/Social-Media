@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using SM.Application.Messaging.CreateConversation;
 using SM.Application.Messaging.SendMessage;
 using SM.WebApi.Extensions;
 
@@ -11,9 +12,25 @@ public static class MessagingEndpoints
     {
         var group = routes.MapGroup("/api/messages/");
 
+        group.MapPost("conversations", CreateConversation).RequireAuthorization();
         group.MapPost("send", SendMessage).RequireAuthorization();
 
         return group;
+    }
+
+    public static async Task<IResult> CreateConversation(
+        [FromBody] CreateConversationRequest request,
+        ISender sender,
+        HttpContext httpContext,
+        CancellationToken cancellationToken)
+    {
+        var creatorId = httpContext.GetLoggedInUserId();
+        if (creatorId == Guid.Empty)
+            return TypedResults.Unauthorized();
+
+        var result = await sender.Send(new CreateConversationCommand(creatorId, request.ParticipantIds),
+            cancellationToken);
+        return result.ToActionResult();
     }
 
     public static async Task<IResult> SendMessage(

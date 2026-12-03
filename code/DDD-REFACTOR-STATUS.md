@@ -63,7 +63,7 @@ The `User` God Entity has been fully decomposed. Other contexts reference `User`
 | 6 | **Domain Events expansion** | ✅ Done (in-process) |
 | 7 | Split DbContexts | ✅ Done |
 | 8 | Split databases (handlers wired to split contexts) | ✅ Done |
-| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence and EF migration metadata + Media context slices complete |
+| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence, EF migration metadata, and conversation creation + Media context slices complete |
 
 ---
 
@@ -156,12 +156,15 @@ dotnet ef migrations script --idempotent --context MessagingDbContext --project 
 ```
 
 Deploy this script as part of the SQL Server schema rollout. If the Messaging tables were created manually, reconcile their schema and migration history before running it.
+
+**Conversation creation checkpoint (phase 10):** Authenticated `POST /api/messages/conversations` accepts a `participantIds` array and derives the creator from the access token. The command includes the creator, deduplicates IDs, requires at least one other participant, and checks that all participants exist before persisting the conversation in `MessagingDbContext`. The response contains the conversation ID and participant IDs. HTTP integration tests cover authentication, validation, persistence, and sending to the new conversation. The existing Messaging schema supports this slice.
+
 ---
 
 ## Blockers / Open questions
 
 - Feed projection consumes post-created events in-process. Define delivery and retry semantics before extracting a distributed feed worker or adding an outbox.
-- Messaging persistence and the first send command are now wired in-process; participant membership and service extraction remain open.
+- Conversation creation and message sending are wired in-process. Conversation reads and service extraction remain open.
 - The runtime seed path is now split to `IdentityDbContext`, `ContentDbContext`, and `SocialGraphDbContext` — verify if any legacy `ApplicationDbContext` test project or preview seed logic still needs cleanup.
 - Keep `SM.Application.Migration` / EF model snapshot drift as accepted until a later migration pass rather than regenerating now.
 - The Media/profile path is now navigation-free: `Photo` exposes only `UserId`, and Identity-side profile hydration queries `MediaDbContext` explicitly.
