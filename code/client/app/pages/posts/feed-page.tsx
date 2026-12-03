@@ -34,6 +34,9 @@ const FeedPage: React.FC = () => {
                                 Profile
                             </Link>
                         )}
+                        <Link className="btn btn-sm btn-ghost" href="/messages">
+                            Messages
+                        </Link>
                         {userId && (
                             <Link className="btn btn-sm btn-ghost" href="/change-password">
                                 Password
