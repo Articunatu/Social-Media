@@ -2,11 +2,12 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useSearchUsers } from '../hooks/use-search-users';
 import { getPhotoDataUrl } from '../models/photo-data-url';
 
 export function UserSearch() {
+    const searchId = useId();
     const [searchText, setSearchText] = useState('');
     const [hasSearched, setHasSearched] = useState(false);
     const searchUsers = useSearchUsers();
@@ -27,17 +28,22 @@ export function UserSearch() {
 
     return (
         <section className="w-full max-w-2xl">
-            <form className="flex gap-2" onSubmit={handleSubmit}>
-                <input
-                    className="input input-bordered w-full border-2 border-black"
-                    onChange={(event) => setSearchText(event.target.value)}
-                    placeholder="Search users"
-                    type="search"
-                    value={searchText}
-                />
-                <button className="btn btn-primary" disabled={searchUsers.isPending} type="submit">
-                    {searchUsers.isPending ? 'Searching...' : 'Search'}
-                </button>
+            <form onSubmit={handleSubmit}>
+                <label htmlFor={searchId} className="mb-1 block text-sm font-medium">
+                    Search users
+                </label>
+                <div className="flex gap-2">
+                    <input
+                        id={searchId}
+                        className="input input-bordered min-w-0 flex-1 border-2 border-black"
+                        onChange={(event) => setSearchText(event.target.value)}
+                        type="search"
+                        value={searchText}
+                    />
+                    <button className="btn btn-primary" disabled={searchUsers.isPending} type="submit">
+                        {searchUsers.isPending ? 'Searching...' : 'Search'}
+                    </button>
+                </div>
             </form>
 
             {searchUsers.isError && (
