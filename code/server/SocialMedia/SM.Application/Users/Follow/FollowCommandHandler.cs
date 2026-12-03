@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SM.Application.Abstractions;
 using SM.Application.Database;
+using SM.Application.Feed;
 using SM.Application.Shared.Extensions;
 using SM.Domain.Shared;
 using SM.Domain.Feed;
@@ -13,7 +14,7 @@ internal class FollowCommandHandler(
     IDbContextFactory<IdentityDbContext> identityContextFactory,
     IDbContextFactory<SocialGraphDbContext> socialGraphContextFactory,
     IDbContextFactory<ContentDbContext> contentContextFactory,
-    IDbContextFactory<FeedDbContext> feedContextFactory)
+    FeedProjection feedProjection)
     : ICommandHandler<FollowCommand, IEnumerable<UserCommandResponse>>
 {
     public async Task<Result<IEnumerable<UserCommandResponse>>> Handle(FollowCommand request, CancellationToken cancellationToken)
@@ -41,7 +42,6 @@ internal class FollowCommandHandler(
         await context.SaveChangesAsync(cancellationToken);
 
         await using var contentContext = await contentContextFactory.CreateDbContextAsync(cancellationToken);
-        await using var feedContext = await feedContextFactory.CreateDbContextAsync(cancellationToken);
 
         var existingPosts = await contentContext.Posts
             .AsNoTracking()
@@ -49,13 +49,9 @@ internal class FollowCommandHandler(
             .Select(post => new { post.Id, post.TimeStamp })
             .ToArrayAsync(cancellationToken);
 
-        if (existingPosts.Length > 0)
-        {
-            feedContext.FeedItems.AddRange(existingPosts.Select(post =>
-                FeedItem.Create(request.FollowerId, post.Id, request.FollowingId, post.TimeStamp)));
-
-            await feedContext.SaveChangesAsync(cancellationToken);
-        }
+        var feedItems = existingPosts.Select(post =>
+            FeedItem.Create(request.FollowerId, post.Id, request.FollowingId, post.TimeStamp)).ToArray();
+        await feedProjection.AddAsync(feedItems, cancellationToken);
 
         return Result.Success<IEnumerable<UserCommandResponse>>(new[]
         {

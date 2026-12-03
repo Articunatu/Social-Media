@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SM.Application.Abstractions;
 using SM.Application.Database;
+using SM.Application.Feed;
 using SM.Application.Shared.Extensions;
 using SM.Application.Shared.Models;
 using SM.Domain.Shared;
@@ -9,7 +10,7 @@ using SM.Domain.Users.Extensions;
 namespace SM.Application.Posts.GetFeed;
 
 internal class GetFeedQueryHandler(
-    IDbContextFactory<FeedDbContext> feedContextFactory,
+    FeedProjection feedProjection,
     IDbContextFactory<ContentDbContext> contentContextFactory,
     IDbContextFactory<IdentityDbContext> identityContextFactory,
     IDbContextFactory<MediaDbContext> mediaContextFactory)
@@ -17,26 +18,14 @@ internal class GetFeedQueryHandler(
 {
     public async Task<Result<PagedFeed<FeedResponse>>> Handle(GetFeedQuery request, CancellationToken ct)
     {
-        await using var feedContext = await feedContextFactory.CreateDbContextAsync(ct);
-        await using var contentContext = await contentContextFactory.CreateDbContextAsync(ct);
-        await using var identityContext = await identityContextFactory.CreateDbContextAsync(ct);
-        await using var mediaContext = await mediaContextFactory.CreateDbContextAsync(ct);
-
-        var feedItems = feedContext.FeedItems
-            .AsNoTracking()
-            .Where(item => item.RecipientId == request.UserId);
-
-        var pagedItems = await feedItems
-            .Select(item => new
-            {
-                item.PostId,
-                item.AuthorId,
-                item.CreatedAt
-            })
-            .ToPagedFeed(request.Filter with { Order = "CreatedAt desc" });
+        var pagedItems = await feedProjection.GetPageAsync(request.UserId, request.Filter, ct);
 
         if (!pagedItems.Values.Any())
             return Result.Success(new PagedFeed<FeedResponse> { Values = [] });
+
+        await using var contentContext = await contentContextFactory.CreateDbContextAsync(ct);
+        await using var identityContext = await identityContextFactory.CreateDbContextAsync(ct);
+        await using var mediaContext = await mediaContextFactory.CreateDbContextAsync(ct);
 
         var postIds = pagedItems.Values.Select(item => item.PostId).ToArray();
         var posts = await contentContext.Posts

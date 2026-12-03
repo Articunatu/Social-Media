@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using SM.Application;
 using SM.Application.Behaviors;
 using SM.Application.Posts.GetProfilePosts;
 using SM.Infrastructure.Behaviors;
@@ -53,6 +54,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IJwtService, JwtService>();
 
         services.AddMemoryCache();
+        services.AddFeedProjection();
         services.AddTransient(typeof(ICachingBehavior<,>), typeof(CachingBehavior<,>));
         services.AddTransient<ILoggingBehaviour, LoggingBehaviour>();
         services.AddMediatR(configuration =>

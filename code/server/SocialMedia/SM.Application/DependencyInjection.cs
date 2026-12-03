@@ -1,11 +1,17 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SM.Application.Database;
+using SM.Application.Feed;
 
 namespace SM.Application;
 
 public static class DependencyInjection
 {
+    public static IServiceCollection AddFeedProjection(this IServiceCollection services)
+    {
+        return services.AddTransient<FeedProjection>();
+    }
+
     public static void SeedDatabase(this IServiceProvider serviceProvider)
     {
         using var scope = serviceProvider.CreateScope();

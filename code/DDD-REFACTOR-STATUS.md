@@ -63,7 +63,7 @@ The `User` God Entity has been fully decomposed. Other contexts reference `User`
 | 6 | **Domain Events expansion** | ✅ Done (in-process) |
 | 7 | Split DbContexts | ✅ Done |
 | 8 | Split databases (handlers wired to split contexts) | ✅ Done |
-| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence + Messaging persistence + Media context slices complete |
+| 9–12 | Extract Feed / Messaging / Search / Media services | 🟨 Feed persistence and in-process projection boundary + Messaging persistence + Media context slices complete |
 
 ---
 
@@ -133,6 +133,8 @@ The first Feed slice is now in place, still in-process and without an outbox or 
 
 **Persistence checkpoint:** Added `SM.Application/Migrations/Feed/20260824072923_FeedProjection.cs` and the `FeedDbContext` model snapshot. The migration creates only `UserFeedItems` with its composite key and feed paging index.
 
+**In-process projection boundary checkpoint (phase 9):** Added `SM.Application/Feed/FeedProjection.cs` to own projection reads and writes. The feed query, post-created event handler, and follow backfill all use this boundary. Feed pages sort by projection timestamp descending and post ID ascending before pagination. Integration tests cover fan-out, follow-time backfill, and newest-first ordering. This slice uses the existing schema. Distributed delivery and an outbox remain future work.
+
 ## Media context slice reached
 
  Removed `User.Photos` and `Photo.User`; profile, search, post, feed, comment, reaction, and account deletion paths now hydrate or mutate photos through `MediaDbContext` explicitly.
@@ -152,7 +154,7 @@ The first Feed slice is now in place, still in-process and without an outbox or 
 
 ## Blockers / Open questions
 
-- Domain event consumers currently log only. Define the first concrete projection contract before adding feed, notification, search, analytics, or outbox infrastructure.
+- Feed projection consumes post-created events in-process. Define delivery and retry semantics before extracting a distributed feed worker or adding an outbox.
 - Messaging persistence and the first send command are now wired in-process; participant membership and service extraction remain open.
 - The runtime seed path is now split to `IdentityDbContext`, `ContentDbContext`, and `SocialGraphDbContext` — verify if any legacy `ApplicationDbContext` test project or preview seed logic still needs cleanup.
 - Keep `SM.Application.Migration` / EF model snapshot drift as accepted until a later migration pass rather than regenerating now.
