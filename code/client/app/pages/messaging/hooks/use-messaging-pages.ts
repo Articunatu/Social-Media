@@ -25,6 +25,8 @@ export function useConversationMessages(userId: string, conversationId: UUID) {
         initialPageParam: 0,
         queryFn: ({ pageParam, signal }) => messagingService.getMessages(conversationId, pageParam, signal),
         getNextPageParam: nextPage,
+        refetchInterval: 15_000,
+        refetchIntervalInBackground: false,
     });
 }
 

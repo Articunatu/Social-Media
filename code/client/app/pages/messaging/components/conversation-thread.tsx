@@ -55,7 +55,15 @@ export function ConversationThread({ conversation, userId, nameFor, onBack }: Pr
             </header>
 
             {thread.isPending && <p role="status">Loading messages…</p>}
-            {thread.isError && <p role="alert">Could not load messages. Try again.</p>}
+            {thread.isError && (
+                <p role="alert">
+                    {thread.isFetchNextPageError
+                        ? 'Could not load older messages. Try again.'
+                        : thread.data
+                            ? 'Could not refresh messages. Try again.'
+                            : 'Could not load messages. Try again.'}
+                </p>
+            )}
             {thread.isSuccess && !messages.length && <p>No messages yet.</p>}
             {thread.hasNextPage && (
                 <button type="button" className="btn btn-sm" disabled={thread.isFetching} onClick={() => void thread.fetchNextPage()}>
