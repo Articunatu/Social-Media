@@ -1,0 +1,24 @@
+name: API Docker build
+
+on:
+  pull_request:
+    paths:
+      - "code/server/SocialMedia/**"
+      - ".github/workflows/api-docker.yml"
+  push:
+    branches:
+      - ddd-refactor
+    paths:
+      - "code/server/SocialMedia/**"
+      - ".github/workflows/api-docker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API image
+        run: docker build --file code/server/SocialMedia/SM.WebApi/Dockerfile --tag social-media-api:ci .
