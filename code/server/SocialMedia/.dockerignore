@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+**/TestResults/
+**/node_modules/
+**/.next/
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
